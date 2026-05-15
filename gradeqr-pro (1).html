@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GradeQR Pro</title>
+<link rel="stylesheet" href="https://unpkg.com/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --green:#1D9E75; --green-lt:#E1F5EE; --green-dk:#085041;
+  --board:#1a5c3a;
+  --berry:#7C3AED; --berry-lt:#EDE9FE;
+  --sun:#F59E0B;   --sun-lt:#FEF3C7;
+  --rose:#E11D48;  --rose-lt:#FFE4E6;
+  --bg:#f0f4f1;
+  --card:#fff;
+  --border:#dde8e3;
+  --text:#18291f;
+  --muted:#6b8577;
+  --r:16px;
+  --sh:0 2px 14px rgba(29,158,117,.09);
+}
+
+html,body{font-family:'Nunito',sans-serif;font-size:14px;color:var(--text);background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{opacity:0;transform:scale(.55)}70%{transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes barGrow{from{width:0}to{width:var(--w)}}
+@keyframes confettiFall{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(90px) rotate(720deg);opacity:0}}
+@keyframes slideUp{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
+@keyframes starPop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+
+.shell{max-width:720px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;}
+@media(min-width:740px){
+  body{background:#d8e8dd;}
+  .shell{margin:1.5rem auto;border-radius:22px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.13);min-height:unset;}
+}
+
+/* HEADER */
+.hdr{background:var(--board);padding:1rem 1.2rem;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;flex-shrink:0;}
+.hdr::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 26px,rgba(255,255,255,.04) 26px,rgba(255,255,255,.04) 28px),repeating-linear-gradient(90deg,transparent,transparent 26px,rgba(255,255,255,.04) 26px,rgba(255,255,255,.04) 28px);}
+.hdr-logo{width:44px;height:44px;border-radius:13px;background:var(--green);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;flex-shrink:0;z-index:1;animation:bounce 2s ease-in-out infinite;}
+.hdr-txt{z-index:1;flex:1;}
+.hdr-title{font-size:17px;font-weight:900;color:#fff;}
+.hdr-sub{font-size:11px;color:rgba(255,255,255,.6);margin-top:1px;}
+.hdr-stars{display:flex;gap:7px;z-index:1;flex-shrink:0;}
+.deco-star{font-size:19px;color:rgba(255,255,255,.22);}
+.deco-star.on{color:#FBBF24;animation:starPop .4s cubic-bezier(.34,1.56,.64,1) both;}
+
+/* CONTENT */
+.content{flex:1;padding:1rem;padding-bottom:calc(1.5rem + env(safe-area-inset-bottom));position:relative;}
+@media(min-width:600px){.content{padding:1.4rem 1.6rem 2rem;}}
+
+/* TOAST */
+.toast{display:none;align-items:center;gap:9px;padding:11px 16px;border-radius:26px;background:var(--green);color:#fff;font-size:13px;font-weight:700;margin-bottom:.9rem;animation:popIn .3s cubic-bezier(.34,1.56,.64,1) both;box-shadow:0 4px 18px rgba(29,158,117,.28);}
+.toast.show{display:flex;}
+.toast.warn{background:var(--sun);color:#78350F;}
+.toast.err{background:var(--rose);color:#fff;}
+
+/* SCREENS */
+.screen{display:none;animation:fadeUp .3s ease both;}
+.screen.on{display:block;}
+
+/* ─── HOME ─── */
+.pg-title{font-size:22px;font-weight:900;margin-bottom:4px;}
+.pg-sub{font-size:13px;color:var(--muted);margin-bottom:1.2rem;}
+
+.group-card{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border:2px solid var(--border);border-radius:var(--r);margin-bottom:10px;cursor:pointer;transition:border-color .2s,transform .15s,box-shadow .2s;animation:fadeUp .35s ease both;box-shadow:var(--sh);}
+.group-card:hover,.group-card:active{border-color:var(--green);transform:translateY(-2px);box-shadow:0 6px 22px rgba(29,158,117,.16);}
+.group-badge{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;flex-shrink:0;transition:transform .2s;}
+.group-card:hover .group-badge{transform:rotate(-5deg) scale(1.08);}
+.group-info{flex:1;min-width:0;}
+.group-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.group-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.group-bar{height:5px;border-radius:5px;background:var(--border);margin-top:7px;overflow:hidden;}
+.group-bar-fill{height:100%;border-radius:5px;animation:barGrow .6s ease both;}
+
+.fab{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;border:none;font-size:28px;cursor:pointer;position:fixed;bottom:calc(1.5rem + env(safe-area-inset-bottom));right:1.2rem;box-shadow:0 6px 24px rgba(29,158,117,.38);display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s;z-index:50;}
+.fab:active{transform:scale(.92);}
+.fab:hover{background:var(--green-dk);}
+@media(min-width:740px){.fab{position:absolute;bottom:1.5rem;right:1.5rem;}}
+
+.tools-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:.6rem;}
+.tool-chip{flex:1;min-width:120px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;background:#fff;border:2px solid var(--border);border-radius:var(--r);cursor:pointer;font-size:12px;font-weight:700;color:var(--text);transition:border-color .2s,transform .15s;box-shadow:var(--sh);text-align:center;}
+.tool-chip i{font-size:26px;color:var(--green);}
+.tool-chip:hover,.tool-chip:active{border-color:var(--green);transform:translateY(-2px);}
+
+/* ─── GRUPO DETAIL ─── */
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;margin-bottom:1.1rem;padding:6px 0;}
+.back-btn i{font-size:18px;}
+.back-btn:active{color:var(--green);}
+
+/* STEPPER */
+.stepper{display:flex;align-items:center;gap:0;margin-bottom:1.4rem;}
+.step{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.step-circle{width:38px;height:38px;border-radius:50%;border:2.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:var(--muted);transition:all .25s;flex-shrink:0;position:relative;z-index:1;}
+.step.done .step-circle{background:var(--green);border-color:var(--green);color:#fff;}
+.step.active .step-circle{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 0 0 5px rgba(29,158,117,.2);}
+.step-label{font-size:10px;font-weight:700;color:var(--muted);text-align:center;white-space:nowrap;}
+.step.active .step-label,.step.done .step-label{color:var(--green-dk);}
+.step-line{flex:1;height:2.5px;background:var(--border);margin-top:-22px;transition:background .25s;min-width:8px;}
+.step-line.done{background:var(--green);}
+
+.step-panel{display:none;}
+.step-panel.on{display:block;animation:fadeUp .3s ease both;}
+
+/* CARDS / FORMS */
+.card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:1.1rem 1.2rem;margin-bottom:.9rem;box-shadow:var(--sh);}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;gap:8px;flex-wrap:wrap;}
+.card-title{font-size:15px;font-weight:800;}
+.card-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+label.lbl{display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+input[type=text],input[type=number],select,textarea{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:12px;font-size:14px;font-family:'Nunito',sans-serif;color:var(--text);background:#fff;transition:border-color .2s;-webkit-appearance:none;appearance:none;}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px rgba(29,158,117,.12);}
+textarea{resize:vertical;min-height:60px;}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b8577' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-group{margin-bottom:.85rem;}
+.form-group:last-child{margin-bottom:0;}
+
+/* TAGS */
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.8rem;min-height:36px;}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:22px;background:var(--berry-lt);color:var(--berry);font-size:12px;font-weight:700;border:1.5px solid #C4B5FD;animation:popIn .28s cubic-bezier(.34,1.56,.64,1) both;}
+.tag i{cursor:pointer;font-size:13px;opacity:.7;transition:opacity .15s;}
+.tag i:hover{opacity:1;color:var(--rose);}
+
+/* ALUMNOS */
+.alu-pill{display:flex;align-items:center;gap:11px;padding:11px 13px;border:1.5px solid var(--border);border-radius:13px;margin-bottom:8px;background:#fff;animation:fadeUp .25s ease both;box-shadow:0 1px 5px rgba(0,0,0,.04);}
+.alu-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;flex-shrink:0;}
+.alu-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.alu-meta{font-size:11px;color:var(--muted);}
+
+/* SCAN */
+.scan-box{border:2px dashed var(--green);border-radius:14px;background:var(--green-lt);min-height:190px;display:flex;align-items:center;justify-content:center;margin-bottom:.8rem;overflow:hidden;}
+.scan-ph{display:flex;flex-direction:column;align-items:center;gap:10px;padding:2rem;color:var(--green-dk);}
+.scan-ph i{font-size:54px;color:var(--green);animation:bounce 2s ease-in-out infinite;}
+.scan-ph p{font-size:13px;font-weight:700;text-align:center;}
+.scan-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+
+/* SUCCESS CONFETTI */
+.success-wrap{display:none;min-height:110px;align-items:center;justify-content:center;flex-direction:column;gap:8px;position:relative;overflow:hidden;border-radius:14px;background:var(--green-lt);border:2px solid var(--green);margin-bottom:.8rem;}
+.success-wrap.show{display:flex;}
+.confetti-piece{position:absolute;width:8px;height:8px;border-radius:2px;animation:confettiFall .8s ease-out both;}
+
+/* CTA NEXT STEP */
+.next-step-cta{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--green-lt);border:2px solid var(--green);border-radius:var(--r);margin-top:.5rem;cursor:pointer;transition:background .15s,transform .15s;box-shadow:0 3px 12px rgba(29,158,117,.14);}
+.next-step-cta:active{transform:scale(.98);}
+.next-step-cta:hover{background:#cceedd;}
+.cta-hint{font-size:11px;color:var(--green-dk);font-weight:700;}
+.cta-label{font-size:15px;font-weight:900;color:var(--green-dk);margin-top:2px;}
+.cta-arrow{width:38px;height:38px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex-shrink:0;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border:1.5px solid var(--border);border-radius:14px;-webkit-overflow-scrolling:touch;}
+table{border-collapse:collapse;min-width:420px;width:100%;}
+thead th{background:#1a5c3a;color:#fff;font-size:11px;font-weight:700;padding:10px;text-align:center;border:.5px solid #2d7a4f;white-space:nowrap;font-family:'Nunito',sans-serif;}
+thead th:first-child{text-align:left;min-width:130px;background:#0e3d27;position:sticky;left:0;z-index:2;}
+tbody td{border:.5px solid var(--border);padding:9px;text-align:center;font-size:12px;font-weight:700;white-space:nowrap;}
+tbody td:first-child{text-align:left;background:#bdd7ee;color:#1f4e79;padding:9px 12px;position:sticky;left:0;z-index:1;}
+tbody tr:hover td{filter:brightness(.94);}
+.cv{background:#c6efce;color:#166534;}
+.ca{background:#fecaca;color:#991b1b;}
+.cn{background:#fef9c3;color:#854d0e;}
+.ce{background:#f9fafb;}
+.cell-click{cursor:pointer;transition:filter .1s;}
+.cell-click:active{filter:brightness(.85)!important;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:.9rem;}
+@media(max-width:360px){.stats-row{grid-template-columns:repeat(2,1fr);}}
+.stat-chip{background:#fff;border-radius:14px;padding:12px 6px;text-align:center;border:1.5px solid var(--border);box-shadow:var(--sh);animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both;}
+.stat-n{font-size:22px;font-weight:900;color:var(--green);}
+.stat-l{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:2px;}
+.progress-wrap{background:var(--border);border-radius:20px;height:8px;overflow:hidden;margin:4px 0 .9rem;}
+.progress-fill{height:100%;background:var(--green);border-radius:20px;transition:width .4s ease;}
+
+/* EMPTY */
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--muted);}
+.empty i{font-size:48px;color:#9FE1CB;display:block;margin-bottom:10px;animation:bounce 2s ease-in-out infinite;}
+.empty p{font-size:13px;line-height:1.7;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:24px;font-size:13px;font-weight:700;cursor:pointer;border:2px solid transparent;transition:transform .13s,background .13s;white-space:nowrap;font-family:'Nunito',sans-serif;-webkit-tap-highlight-color:transparent;}
+.btn:active{transform:scale(.94);}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green);}
+.btn-green:hover{background:var(--green-dk);}
+.btn-berry{background:var(--berry);color:#fff;border-color:var(--berry);}
+.btn-outline{background:transparent;color:var(--text);border-color:var(--border);}
+.btn-outline:hover{background:var(--bg);}
+.btn-danger{background:transparent;color:#BE123C;border-color:#FECDD3;}
+.btn-danger:hover{background:#FFF1F2;}
+.btn-sm{padding:7px 13px;font-size:12px;}
+.btn-icon{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;flex-shrink:0;}
+.btn-full{width:100%;justify-content:center;}
+
+/* QR */
+.qr-frame{border:3px solid var(--green);border-radius:16px;padding:12px;display:inline-block;background:#fff;animation:popIn .45s cubic-bezier(.34,1.56,.64,1) both;}
+.qr-dots{display:flex;gap:6px;justify-content:center;margin-top:8px;}
+.qr-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:bounce .9s ease-in-out infinite;}
+.qr-dot:nth-child(2){animation-delay:.15s;}
+.qr-dot:nth-child(3){animation-delay:.3s;}
+
+/* LOADER */
+.loader-overlay{display:none;min-height:150px;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+.loader-overlay.show{display:flex;}
+.loader-ring{width:48px;height:48px;border:4px solid var(--green-lt);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;}
+.loader-msg{font-size:13px;font-weight:700;color:var(--green-dk);animation:pulse 1.4s ease-in-out infinite;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.52);align-items:flex-end;justify-content:center;z-index:200;padding:0;}
+.modal-overlay.open{display:flex;}
+@media(min-width:600px){.modal-overlay{align-items:center;}}
+.modal{background:#fff;border-radius:22px 22px 0 0;padding:1.4rem 1.4rem calc(1.4rem + env(safe-area-inset-bottom));width:100%;max-width:480px;animation:slideUp .28s cubic-bezier(.34,1.56,.64,1) both;max-height:90vh;overflow-y:auto;}
+@media(min-width:600px){.modal{border-radius:20px;padding:1.6rem;max-height:85vh;}}
+.modal-handle{width:38px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 1.2rem;}
+.modal h3{font-size:16px;font-weight:900;margin-bottom:1.1rem;}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:1.1rem;flex-wrap:wrap;}
+.cal-big{font-size:30px!important;font-weight:900;text-align:center;color:var(--green)!important;padding:14px!important;}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <div class="hdr">
+    <div class="hdr-logo"><i class="ti ti-school"></i></div>
+    <div class="hdr-txt">
+      <div class="hdr-title">GradeQR Pro</div>
+      <div class="hdr-sub">Registro inteligente para maestros</div>
+    </div>
+    <div class="hdr-stars">
+      <i class="ti ti-star deco-star" id="star1"></i>
+      <i class="ti ti-star deco-star" id="star2"></i>
+      <i class="ti ti-star deco-star" id="star3"></i>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="toast" id="toast"><i class="ti ti-circle-check" style="font-size:17px"></i><span id="toast-msg"></span></div>
+
+    <!-- ═══ HOME: LISTA DE GRUPOS ═══ -->
+    <div class="screen on" id="sc-home">
+      <div class="pg-title">Mis grupos</div>
+      <div class="pg-sub">Selecciona un grupo para comenzar</div>
+
+      <div id="grupos-list">
+        <div class="empty">
+          <i class="ti ti-users-group"></i>
+          <p>No hay grupos aún.<br>Toca <strong style="color:var(--green)">＋</strong> para crear el primero.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:.4rem;">
+        <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.6rem;">Herramientas</div>
+        <div class="tools-row">
+          <div class="tool-chip" onclick="showScreen('sc-qrgen')">
+            <i class="ti ti-id"></i>Generar QR
+          </div>
+        </div>
+      </div>
+
+      <button class="fab" onclick="openModal('m-nuevo-grupo')" aria-label="Nuevo grupo">
+        <i class="ti ti-plus"></i>
+      </button>
+    </div>
+
+    <!-- ═══ DETALLE GRUPO ═══ -->
+    <div class="screen" id="sc-grupo">
+      <div class="back-btn" onclick="volverHome()">
+        <i class="ti ti-arrow-left"></i> Todos los grupos
+      </div>
+      <div style="margin-bottom:1.2rem;">
+        <div style="font-size:20px;font-weight:900;" id="grupo-heading">—</div>
+        <div style="font-size:12px;color:var(--muted);" id="grupo-sub">—</div>
+      </div>
+
+      <!-- Stepper -->
+      <div class="stepper" id="stepper">
+        <div class="step" id="stp-0" onclick="goStep(0)">
+          <div class="step-circle" id="sc0">1</div>
+          <div class="step-label">Temas</div>
+        </div>
+        <div class="step-line" id="sl-0"></div>
+        <div class="step" id="stp-1" onclick="goStep(1)">
+          <div class="step-circle" id="sc1">2</div>
+          <div class="step-label">Alumnos</div>
+        </div>
+        <div class="step-line" id="sl-1"></div>
+        <div class="step" id="stp-2" onclick="goStep(2)">
+          <div class="step-circle" id="sc2">3</div>
+          <div class="step-label">Calificaciones</div>
+        </div>
+      </div>
+
+      <!-- Panel 1: Temas -->
+      <div class="step-panel on" id="panel-0">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Temas / Evaluaciones</div><div class="card-sub">¿Qué vas a calificar?</div></div>
+            <span id="temas-badge" style="background:var(--berry-lt);color:var(--berry);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;">0</span>
+          </div>
+          <div class="tags-wrap" id="tags-wrap">
+            <span style="font-size:12px;color:var(--muted);">Agrega el primer tema abajo.</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="tema-input" placeholder="Ej. EXAMEN 1, TAREA 3..." style="flex:1;"
+                   onkeydown="if(event.key==='Enter')agregarTema()">
+            <button class="btn btn-berry" onclick="agregarTema()"><i class="ti ti-plus"></i> Agregar</button>
+          </div>
+        </div>
+        <div class="next-step-cta" id="cta-alumnos" onclick="goStep(1)" style="display:none;">
+          <div><div class="cta-hint">Siguiente →</div><div class="cta-label">Agregar alumnos</div></div>
+          <div class="cta-arrow"><i class="ti ti-arrow-right"></i></div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Alumnos -->
+      <div class="step-panel" id="panel-1">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Alumnos</div><div class="card-sub">Escanea QR o agrega manualmente</div></div>
+            <span id="alumnos-badge" style="background:var(--green-lt);color:var(--green-dk);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;">0</span>
+          </div>
+          <div class="scan-box">
+            <div class="scan-ph" id="scan-ph">
+              <i class="ti ti-scan"></i>
+              <p>Apunta la cámara al QR<br>del alumno</p>
+            </div>
+            <div id="qr-reader-inst" style="display:none;width:100%;"></div>
+          </div>
+          <div class="scan-btns">
+            <button class="btn btn-green" id="btn-start-scan" onclick="startScan()"><i class="ti ti-camera"></i> Iniciar cámara</button>
+            <button class="btn btn-outline" id="btn-stop-scan" style="display:none;" onclick="stopScanner()"><i class="ti ti-camera-off"></i> Detener</button>
+            <button class="btn btn-outline" onclick="manualAdd()"><i class="ti ti-keyboard"></i> Manual</button>
+          </div>
+        </div>
+        <div class="success-wrap" id="scan-success"></div>
+        <div id="alumnos-list"></div>
+        <div class="next-step-cta" id="cta-tabla" onclick="goStep(2)" style="display:none;margin-top:.5rem;">
+          <div><div class="cta-hint">Siguiente →</div><div class="cta-label">Capturar calificaciones</div></div>
+          <div class="cta-arrow"><i class="ti ti-arrow-right"></i></div>
+        </div>
+      </div>
+
+      <!-- Panel 3: Calificaciones -->
+      <div class="step-panel" id="panel-2">
+        <div id="tabla-content"></div>
+      </div>
+    </div>
+
+    <!-- ═══ GENERAR QR ═══ -->
+    <div class="screen" id="sc-qrgen">
+      <div class="back-btn" onclick="showScreen('sc-home')">
+        <i class="ti ti-arrow-left"></i> Inicio
+      </div>
+      <div class="pg-title" style="margin-bottom:.3rem;">Generar QR</div>
+      <div class="pg-sub">Crea el código QR de un alumno</div>
+      <div class="card">
+        <div class="form-group"><label class="lbl">Nombre completo</label><input type="text" id="qg-nombre" placeholder="Apellido Nombre"></div>
+        <div class="form-row" style="margin-bottom:.85rem;">
+          <div class="form-group"><label class="lbl">Grado</label>
+            <select id="qg-grado"><option>1°</option><option>2°</option><option>3°</option><option>4°</option><option>5°</option><option>6°</option></select></div>
+          <div class="form-group"><label class="lbl">Grupo</label>
+            <select id="qg-grupo"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+        </div>
+        <div class="form-group"><label class="lbl">Número de lista</label><input type="number" id="qg-num" placeholder="01" min="1" max="99" style="max-width:110px;"></div>
+        <button class="btn btn-green btn-full" style="font-size:15px;padding:13px;" onclick="genQR()"><i class="ti ti-qrcode"></i> Generar QR</button>
+      </div>
+      <div id="qr-loading" class="loader-overlay">
+        <div class="loader-ring"></div><div class="loader-msg">Generando...</div>
+        <div class="qr-dots"><div class="qr-dot"></div><div class="qr-dot"></div><div class="qr-dot"></div></div>
+      </div>
+      <div id="qg-result" style="display:none;text-align:center;padding:.8rem 0 .5rem;">
+        <div class="qr-frame" id="qg-canvas" style="margin:0 auto 10px;display:inline-block;"></div>
+        <div id="qg-label" style="font-size:13px;font-weight:700;color:var(--green-dk);margin-bottom:14px;"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="dlQR()"><i class="ti ti-download"></i> Descargar</button>
+          <button class="btn btn-outline" onclick="printQR()"><i class="ti ti-printer"></i> Imprimir</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: Nuevo grupo -->
+<div class="modal-overlay" id="m-nuevo-grupo">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3><i class="ti ti-users-group" style="color:var(--green);margin-right:6px"></i>Nuevo grupo</h3>
+    <div class="form-row" style="margin-bottom:.85rem;">
+      <div class="form-group"><label class="lbl">Grado</label>
+        <select id="g-grado"><option>1°</option><option>2°</option><option>3°</option><option>4°</option><option>5°</option><option>6°</option></select></div>
+      <div class="form-group"><label class="lbl">Grupo</label>
+        <select id="g-grupo"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+    </div>
+    <div class="form-group"><label class="lbl">Descripción (opcional)</label><input type="text" id="g-desc" placeholder="Ej. Turno matutino"></div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal('m-nuevo-grupo')">Cancelar</button>
+      <button class="btn btn-green" onclick="saveGrupo()"><i class="ti ti-check"></i> Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Calificación -->
+<div class="modal-overlay" id="m-cell">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="cell-title">Registrar calificación</h3>
+    <div class="form-group"><label class="lbl">Calificación (0 – 10)</label>
+      <input type="number" id="cell-cal" min="0" max="10" step="0.5" class="cal-big" placeholder="—" inputmode="decimal"></div>
+    <div class="form-group"><label class="lbl">Observación</label>
+      <textarea id="cell-obs" placeholder="Entregó tarde, incompleto..."></textarea></div>
+    <div class="modal-btns">
+      <button class="btn btn-danger btn-sm" onclick="clearCell()"><i class="ti ti-eraser"></i> Limpiar</button>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('m-cell')">Cancelar</button>
+      <button class="btn btn-green btn-sm" onclick="saveCalCell()"><i class="ti ti-device-floppy"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let DB = JSON.parse(localStorage.getItem('gradeqr_v3')||'{}');
+if(!DB.grupos)  DB.grupos=[];
+if(!DB.temas)   DB.temas={};
+if(!DB.alumnos) DB.alumnos={};
+if(!DB.cals)    DB.cals={};
+
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxi2btzPLukBUJLMnGD5nBnyXcPKOEPdzbz5UhlLHZKrRfNbBHk0MCSoxqJ644grRhQ/exec";
+const COLORS = ['#1D9E75','#7C3AED','#0EA5E9','#F59E0B','#E11D48'];
+
+let activeGid = null, activeStep = 0;
+let scannerInst = null, scannerOn = false, editCellData = null, saveCount = 0;
+
+function save(){ localStorage.setItem('gradeqr_v3',JSON.stringify(DB)); saveCount++; updateStars(); }
+
+function updateStars(){
+  const s=Math.min(saveCount,3);
+  ['star1','star2','star3'].forEach((id,i)=>document.getElementById(id).classList.toggle('on',i<s));
+}
+
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.className='toast show'+(type==='warn'?' warn':type==='err'?' err':'');
+  const icons={ok:'ti-circle-check',warn:'ti-alert-triangle',err:'ti-x'};
+  t.innerHTML=`<i class="ti ${icons[type]||'ti-circle-check'}" style="font-size:17px"></i><span>${msg}</span>`;
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function volverHome(){ stopScanner(); renderGrupos(); showScreen('sc-home'); }
+
+function openModal(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; editCellData=null; }
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m)closeModal(m.id); }));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape')document.querySelectorAll('.modal-overlay.open').forEach(m=>closeModal(m.id)); });
+
+/* ── GRUPOS ── */
+function saveGrupo(){
+  const grado=document.getElementById('g-grado').value;
+  const grupo=document.getElementById('g-grupo').value;
+  const desc=document.getElementById('g-desc').value.trim();
+  const id=grado.replace('°','')+grupo;
+  if(DB.grupos.find(g=>g.id===id)){toast('Ese grupo ya existe.','warn');return;}
+  DB.grupos.push({id,grado,grupo,nombre:grado+' '+grupo+(desc?' — '+desc:''),desc});
+  DB.temas[id]=[]; DB.alumnos[id]=[]; DB.cals[id]={};
+  save(); closeModal('m-nuevo-grupo');
+  document.getElementById('g-desc').value='';
+  abrirGrupo(id,0);
+  toast('¡Grupo '+grado+' '+grupo+' creado!');
+}
+
+function renderGrupos(){
+  const c=document.getElementById('grupos-list');
+  if(!DB.grupos.length){
+    c.innerHTML=`<div class="empty"><i class="ti ti-users-group"></i><p>No hay grupos aún.<br>Toca <strong style="color:var(--green)">＋</strong> para crear el primero.</p></div>`;
+    return;
+  }
+  c.innerHTML=DB.grupos.map((g,gi)=>{
+    const nA=(DB.alumnos[g.id]||[]).length;
+    const nT=(DB.temas[g.id]||[]).length;
+    const cals=DB.cals[g.id]||{};
+    const tot=nA*nT;
+    const fil=tot?Object.keys(cals).filter(k=>cals[k]!=='').length:0;
+    const pct=tot?Math.round(fil/tot*100):0;
+    const col=COLORS[gi%COLORS.length];
+    const land=nT===0?0:nA===0?1:2;
+    return `<div class="group-card" style="animation-delay:${gi*.06}s" onclick="abrirGrupo('${g.id}',${land})">
+      <div class="group-badge" style="background:${col}">${g.grado.replace('°','')}${g.grupo}</div>
+      <div class="group-info">
+        <div class="group-name">${g.nombre}</div>
+        <div class="group-meta">${nA} alumnos · ${nT} temas · <span style="color:${col};font-weight:700">${pct}% capturado</span></div>
+        <div class="group-bar"><div class="group-bar-fill" style="--w:${pct}%;width:${pct}%;background:${col}"></div></div>
+      </div>
+      <i class="ti ti-chevron-right" style="color:var(--muted);font-size:20px;flex-shrink:0;"></i>
+    </div>`;
+  }).join('');
+}
+
+function abrirGrupo(gid, land=0){
+  activeGid=gid;
+  const g=DB.grupos.find(x=>x.id===gid);
+  document.getElementById('grupo-heading').textContent=g.nombre;
+  const nA=(DB.alumnos[gid]||[]).length;
+  const nT=(DB.temas[gid]||[]).length;
+  document.getElementById('grupo-sub').textContent=nT+' temas · '+nA+' alumnos';
+  showScreen('sc-grupo');
+  goStep(land);
+}
+
+/* ── STEPPER ── */
+function goStep(n){
+  activeStep=n;
+  stopScanner();
+  [0,1,2].forEach(i=>{
+    const stp=document.getElementById('stp-'+i);
+    const sc=document.getElementById('sc'+i);
+    stp.classList.remove('active','done');
+    if(i<n){stp.classList.add('done'); sc.innerHTML='<i class="ti ti-check" style="font-size:13px"></i>';}
+    else if(i===n){stp.classList.add('active'); sc.textContent=i+1;}
+    else{sc.textContent=i+1;}
+    if(i<2) document.getElementById('sl-'+i).classList.toggle('done',i<n);
+  });
+  document.querySelectorAll('.step-panel').forEach((p,i)=>p.classList.toggle('on',i===n));
+  if(n===0) renderTemas();
+  if(n===1) renderAlumnos();
+  if(n===2) renderTabla();
+}
+
+/* ── TEMAS ── */
+function renderTemas(){
+  if(!activeGid) return;
+  const temas=DB.temas[activeGid]||[];
+  document.getElementById('temas-badge').textContent=temas.length;
+  document.getElementById('tags-wrap').innerHTML=temas.length
+    ?temas.map((t,i)=>`<span class="tag" style="animation-delay:${i*.05}s">${t}<i class="ti ti-x" onclick="borrarTema(${i})"></i></span>`).join('')
+    :'<span style="font-size:12px;color:var(--muted);">Agrega el primer tema abajo.</span>';
+  document.getElementById('cta-alumnos').style.display=temas.length?'flex':'none';
+}
+
+function agregarTema(){
+  const inp=document.getElementById('tema-input');
+  const val=inp.value.trim().toUpperCase();
+  if(!val) return;
+  if(!DB.temas[activeGid]) DB.temas[activeGid]=[];
+  if(DB.temas[activeGid].includes(val)){toast('Ese tema ya existe.','warn');return;}
+  DB.temas[activeGid].push(val);
+  save(); renderTemas(); inp.value=''; inp.focus();
+  toast('Tema "'+val+'" agregado.');
+}
+
+function borrarTema(idx){ DB.temas[activeGid].splice(idx,1); save(); renderTemas(); }
+
+/* ── ALUMNOS ── */
+function renderAlumnos(){
+  if(!activeGid) return;
+  const alus=DB.alumnos[activeGid]||[];
+  document.getElementById('alumnos-badge').textContent=alus.length;
+  document.getElementById('alumnos-list').innerHTML=alus.length
+    ?alus.map((a,i)=>`<div class="alu-pill" style="animation-delay:${i*.04}s">
+        <div class="alu-av" style="background:${COLORS[i%COLORS.length]}">${iniciales(a.nombre)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="alu-name">${a.nombre}</div>
+          <div class="alu-meta">${a.grado||'—'}° ${a.grupo||'—'} · #${a.num||i+1}</div>
+        </div>
+        <button class="btn btn-danger btn-icon" onclick="quitarAlumno(${i})"><i class="ti ti-x"></i></button>
+      </div>`).join('')
+    :'';
+  document.getElementById('cta-tabla').style.display=alus.length?'flex':'none';
+}
+
+function startScan(){
+  document.getElementById('scan-ph').style.display='none';
+  document.getElementById('qr-reader-inst').style.display='block';
+  document.getElementById('btn-start-scan').style.display='none';
+  document.getElementById('btn-stop-scan').style.display='inline-flex';
+  scannerInst=new Html5Qrcode('qr-reader-inst');
+  scannerInst.start({facingMode:'environment'},{fps:10,qrbox:{width:200,height:200}},
+    decoded=>{ handleScan(decoded); stopScanner(); },()=>{}
+  ).catch(()=>{ toast('Sin acceso a cámara. Usa captura manual.','err'); stopScanner(); });
+  scannerOn=true;
+}
+
+function stopScanner(){
+  if(scannerInst&&scannerOn){ scannerInst.stop().catch(()=>{}); scannerOn=false; }
+  const ph=document.getElementById('scan-ph');
+  const s=document.getElementById('btn-start-scan');
+  const e=document.getElementById('btn-stop-scan');
+  const q=document.getElementById('qr-reader-inst');
+  if(ph) ph.style.display='flex';
+  if(s)  s.style.display='inline-flex';
+  if(e)  e.style.display='none';
+  if(q)  q.style.display='none';
+}
+
+function handleScan(data){
+  try{
+    const d=JSON.parse(data);
+    if(!d.nombre){toast('QR sin datos válidos.','err');return;}
+    const alus=DB.alumnos[activeGid]||[];
+    if(alus.find(a=>a.nombre===d.nombre)){toast(d.nombre+' ya está en el grupo.','warn');return;}
+    alus.push({nombre:d.nombre,grado:d.grado||'',grupo:d.grupo||'',num:d.num||alus.length+1});
+    DB.alumnos[activeGid]=alus;
+    save(); renderAlumnos(); renderGrupos(); showScanSuccess(d.nombre);
+  }catch(e){ toast('QR no reconocido.','err'); }
+}
+
+function showScanSuccess(nombre){
+  const wrap=document.getElementById('scan-success');
+  if(!wrap) return;
+  let p='';
+  for(let i=0;i<12;i++){
+    const c=COLORS[i%COLORS.length],x=Math.random()*90+5,d=Math.random()*.4;
+    p+=`<div class="confetti-piece" style="left:${x}%;background:${c};animation-delay:${d}s;top:0"></div>`;
+  }
+  wrap.innerHTML=p+`<i class="ti ti-circle-check" style="font-size:48px;color:var(--green);"></i>
+    <div style="font-size:14px;font-weight:900;color:var(--green-dk)">¡Alumno agregado!</div>
+    <div style="font-size:12px;color:var(--green-dk);opacity:.8">${nombre}</div>`;
+  wrap.classList.add('show');
+  setTimeout(()=>{ wrap.classList.remove('show'); wrap.innerHTML=''; },2500);
+}
+
+function manualAdd(){
+  const nombre=prompt('Nombre completo del alumno:');
+  if(!nombre||!nombre.trim()) return;
+  const alus=DB.alumnos[activeGid]||[];
+  if(alus.find(a=>a.nombre===nombre.trim())){toast('Ya existe en el grupo.','warn');return;}
+  const g=DB.grupos.find(x=>x.id===activeGid);
+  alus.push({nombre:nombre.trim(),grado:g?g.grado.replace('°',''):'',grupo:g?g.grupo:'',num:alus.length+1});
+  DB.alumnos[activeGid]=alus;
+  save(); renderAlumnos(); renderGrupos(); showScanSuccess(nombre.trim());
+}
+
+function quitarAlumno(idx){ DB.alumnos[activeGid].splice(idx,1); save(); renderAlumnos(); renderGrupos(); }
+
+/* ── TABLA ── */
+function renderTabla(){
+  const cont=document.getElementById('tabla-content');
+  const alus=DB.alumnos[activeGid]||[];
+  const temas=DB.temas[activeGid]||[];
+  const cals=DB.cals[activeGid]||{};
+  if(!alus.length||!temas.length){
+    cont.innerHTML=`<div class="card"><div class="empty" style="padding:1.5rem;">
+      <i class="ti ti-table"></i>
+      <p>${!alus.length?'Primero agrega alumnos en el Paso 2.':''}${!temas.length?'Primero define temas en el Paso 1.':''}</p>
+    </div></div>`;
+    return;
+  }
+  let fil=0,tot=0,sum=0,cnt=0;
+  alus.forEach(a=>temas.forEach(t=>{
+    tot++;const v=cals[a.nombre+'||'+t];
+    if(v!==undefined&&v!==''){fil++;const n=parseFloat(v);if(!isNaN(n)){sum+=n;cnt++;}}
+  }));
+  const prom=cnt?(sum/cnt).toFixed(1):'—';
+  const pct=tot?Math.round(fil/tot*100):0;
+  let html=`<div class="stats-row">
+    <div class="stat-chip"><div class="stat-n">${alus.length}</div><div class="stat-l">Alumnos</div></div>
+    <div class="stat-chip" style="animation-delay:.07s"><div class="stat-n">${temas.length}</div><div class="stat-l">Temas</div></div>
+    <div class="stat-chip" style="animation-delay:.14s"><div class="stat-n">${pct}%</div><div class="stat-l">Avance</div></div>
+    <div class="stat-chip" style="animation-delay:.21s"><div class="stat-n">${prom}</div><div class="stat-l">Prom.</div></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+  <div style="margin-bottom:.8rem;">
+    <button class="btn btn-outline btn-sm" onclick="exportCSV()"><i class="ti ti-table-export"></i> Exportar CSV</button>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Alumno</th>`;
+  temas.forEach(t=>html+=`<th>${t}</th>`);
+  html+=`<th>Prom.</th></tr></thead><tbody>`;
+  alus.forEach(a=>{
+    let rs=0,rc=0,cells='';
+    temas.forEach(t=>{
+      const k=a.nombre+'||'+t,v=cals[k],n=parseFloat(v);
+      let cl='ce';
+      if(v!==undefined&&v!==''){cl=n>=9?'cv':n>=7?'cn':'ca';rs+=isNaN(n)?0:n;rc++;}
+      const safe=a.nombre.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      cells+=`<td class="cell-click ${cl}" onclick="openCell('${safe}','${t}')">${(v!==undefined&&v!=='')?v:''}</td>`;
+    });
+    const pr=rc?(rs/rc).toFixed(1):'—';
+    const prCl=rc?(parseFloat(pr)>=9?'cv':parseFloat(pr)>=7?'cn':'ca'):'ce';
+    html+=`<tr><td>${a.nombre}</td>${cells}<td class="${prCl}" style="font-weight:800">${pr}</td></tr>`;
+  });
+  html+='</tbody></table></div>';
+  cont.innerHTML=html;
+}
+
+function openCell(nombre,tema){
+  editCellData={gid:activeGid,nombre,tema};
+  const v=(DB.cals[activeGid]||{})[nombre+'||'+tema];
+  document.getElementById('cell-title').textContent=nombre+' — '+tema;
+  document.getElementById('cell-cal').value=v!==undefined?v:'';
+  document.getElementById('cell-obs').value='';
+  openModal('m-cell');
+  setTimeout(()=>document.getElementById('cell-cal').focus(),120);
+}
+
+async function saveCalCell(){
+  if(!editCellData) return;
+  const{gid,nombre,tema}=editCellData;
+  const val=document.getElementById('cell-cal').value;
+  const obs=document.getElementById('cell-obs').value;
+  if(val!==''){const n=parseFloat(val);if(isNaN(n)||n<0||n>10){alert('Calificación entre 0 y 10.');return;}}
+  if(!DB.cals[gid]) DB.cals[gid]={};
+  DB.cals[gid][nombre+'||'+tema]=val===''?'':parseFloat(val)||val;
+  save(); closeModal('m-cell');
+  const cont=document.getElementById('tabla-content');
+  cont.innerHTML=`<div class="loader-overlay show" style="min-height:140px;"><div class="loader-ring"></div><div class="loader-msg">Guardando...</div></div>`;
+  setTimeout(async()=>{
+    try{
+      await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',cache:'no-cache',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({grupoId:gid,alumno:nombre,materia:tema,calificacion:val,observacion:obs,fecha:new Date().toLocaleString()})});
+      renderTabla(); toast('¡Calificación guardada!');
+    }catch(e){ renderTabla(); toast('Guardado. Error al sincronizar.','warn'); }
+  },350);
+}
+
+function clearCell(){
+  if(!editCellData) return;
+  const{gid,nombre,tema}=editCellData;
+  if(!DB.cals[gid]) DB.cals[gid]={};
+  delete DB.cals[gid][nombre+'||'+tema];
+  save(); closeModal('m-cell'); renderTabla();
+}
+
+function exportCSV(){
+  const alus=DB.alumnos[activeGid]||[],temas=DB.temas[activeGid]||[],cals=DB.cals[activeGid]||{};
+  const g=DB.grupos.find(x=>x.id===activeGid);
+  const rows=[['Nombre','Grado','Grupo',...temas,'Promedio']];
+  alus.forEach(a=>{
+    let s=0,c=0;
+    const vals=temas.map(t=>{const v=cals[a.nombre+'||'+t];const n=parseFloat(v);if(!isNaN(n)){s+=n;c++;}return v!==undefined?v:'';});
+    rows.push([a.nombre,a.grado,a.grupo,...vals,c?(s/c).toFixed(1):'']);
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='calificaciones_'+(g?g.nombre.replace(/ /g,'_'):activeGid)+'_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); toast('¡CSV descargado!');
+}
+
+/* ── QR GEN ── */
+function genQR(){
+  const nombre=document.getElementById('qg-nombre').value.trim();
+  if(!nombre){toast('Escribe el nombre del alumno.','warn');return;}
+  const grado=document.getElementById('qg-grado').value.replace('°','');
+  const grupo=document.getElementById('qg-grupo').value;
+  const num=document.getElementById('qg-num').value||'';
+  document.getElementById('qg-result').style.display='none';
+  document.getElementById('qr-loading').classList.add('show');
+  setTimeout(()=>{
+    document.getElementById('qr-loading').classList.remove('show');
+    const wrap=document.getElementById('qg-canvas'); wrap.innerHTML='';
+    new QRCode(wrap,{text:JSON.stringify({nombre,grado,grupo,num}),width:180,height:180,correctLevel:QRCode.CorrectLevel.H});
+    document.getElementById('qg-label').textContent=nombre+' · '+grado+'° '+grupo+(num?' · #'+num:'');
+    document.getElementById('qg-result').style.display='block';
+    toast('¡QR generado para '+nombre+'!');
+  },1100);
+}
+
+function dlQR(){
+  const img=document.querySelector('#qg-canvas img'); if(!img) return;
+  const a=document.createElement('a');
+  a.href=img.src; a.download='QR_'+document.getElementById('qg-nombre').value.replace(/ /g,'_')+'.png'; a.click();
+}
+
+function printQR(){
+  const img=document.querySelector('#qg-canvas img');
+  const label=document.getElementById('qg-label').textContent;
+  if(!img) return;
+  const w=window.open('','_blank');
+  w.document.write(`<html><body style="text-align:center;font-family:sans-serif;padding:20px;"><img src="${img.src}" style="width:200px"><br><p style="font-size:14px;margin-top:8px;font-weight:bold">${label}</p><script>window.onload=()=>{window.print();window.close()}<\/script></body></html>`);
+}
+
+function iniciales(n){return(n||'').split(' ').slice(0,2).map(p=>p[0]||'').join('').toUpperCase();}
+
+/* ── INIT ── */
+renderGrupos(); updateStars();
+setTimeout(()=>{ ['star1','star2','star3'].forEach((id,i)=>setTimeout(()=>document.getElementById(id).classList.add('on'),i*200)); },600);
+</script>
+</body>
+</html>
